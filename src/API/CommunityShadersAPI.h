@@ -71,6 +71,14 @@ namespace CommunityShadersAPI
 		 * written.
 		 */
 		virtual bool SetFeatureDisabledAtBoot(const char* a_feature, bool a_isDisabled) = 0;
+
+		/**
+		 * Tells Community Shaders that the calling plugin draws a menu of its own over the
+		 * game, or that it closed. While it is open, Community Shaders treats the game as in a
+		 * menu, as it does for the game's own menus: frame generation stands down unless
+		 * "Frame Generation in Menus" is on.
+		 */
+		virtual void SetExternalMenuOpen(bool a_isOpen) = 0;
 	};
 
 	using RequestPluginAPI = void* (*)(InterfaceVersion a_version);

@@ -138,6 +138,11 @@ namespace
 				disabled[name] = a_isDisabled;
 			});
 		}
+
+		void SetExternalMenuOpen(bool a_isOpen) override
+		{
+			globals::state->isExternalMenuOpen = a_isOpen;
+		}
 	};
 }
 
