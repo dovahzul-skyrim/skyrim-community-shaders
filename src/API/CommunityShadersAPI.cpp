@@ -1,4 +1,5 @@
 #include "CommunityShadersAPI.h"
+#include "PendingSettings.h"
 
 #include "Feature.h"
 #include "Globals.h"
@@ -7,6 +8,28 @@
 
 namespace
 {
+	struct PendingSettings
+	{
+		Feature* feature;
+		json patch;
+	};
+
+	std::mutex pendingLock;
+	std::vector<PendingSettings> pending;
+
+	// The feature's settings as they will be once the pending changes are applied.
+	json GetSettings(Feature* a_feature)
+	{
+		json settings;
+		a_feature->SaveSettings(settings);
+		std::scoped_lock lock(pendingLock);
+		for (const auto& change : pending) {
+			if (change.feature == a_feature)
+				settings.merge_patch(change.patch);
+		}
+		return settings;
+	}
+
 	Feature* FindAnyFeature(const char* a_feature)
 	{
 		if (!a_feature)
@@ -64,9 +87,7 @@ namespace
 			auto* feature = a_feature ? Feature::FindFeatureByShortName(a_feature) : nullptr;
 			if (!feature)
 				return 0;
-			json settings;
-			feature->SaveSettings(settings);
-			const std::string text = settings.dump();
+			const std::string text = GetSettings(feature).dump();
 			const std::size_t needed = text.size() + 1;
 			if (a_buffer && a_size >= needed)
 				std::memcpy(a_buffer, text.c_str(), needed);
@@ -83,18 +104,8 @@ namespace
 				logger::warn("[API] Ignored settings for {} that are not a JSON object", a_feature);
 				return false;
 			}
-			json previous;
-			feature->SaveSettings(previous);
-			json settings = previous;
-			settings.merge_patch(patch);
-			try {
-				feature->LoadSettings(settings);
-			} catch (const std::exception& e) {
-				logger::warn("[API] {} refused settings {}: {}", a_feature, patch.dump(), e.what());
-				feature->LoadSettings(previous);
-				return false;
-			}
-			logger::info("[API] {} settings changed: {}", a_feature, patch.dump());
+			std::scoped_lock lock(pendingLock);
+			pending.push_back({ feature, patch });
 			return true;
 		}
 
@@ -116,8 +127,7 @@ namespace
 			auto* feature = a_feature ? Feature::FindFeatureByShortName(a_feature) : nullptr;
 			if (!feature)
 				return false;
-			json settings;
-			feature->SaveSettings(settings);
+			const json settings = GetSettings(feature);
 			const bool saved = UpdateUserSettings([&](json& a_user) { a_user[feature->GetName()] = settings; });
 			if (saved)
 				logger::info("[API] {} settings saved", a_feature);
@@ -144,6 +154,28 @@ namespace
 			globals::state->isExternalMenuOpen = a_isOpen;
 		}
 	};
+}
+
+void CommunityShadersAPI::ApplyPendingSettings()
+{
+	std::vector<PendingSettings> changes;
+	{
+		std::scoped_lock lock(pendingLock);
+		changes.swap(pending);
+	}
+	for (const auto& change : changes) {
+		json previous;
+		change.feature->SaveSettings(previous);
+		json settings = previous;
+		settings.merge_patch(change.patch);
+		try {
+			change.feature->LoadSettings(settings);
+			logger::info("[API] {} settings changed: {}", change.feature->GetShortName(), change.patch.dump());
+		} catch (const std::exception& e) {
+			logger::warn("[API] {} refused settings {}: {}", change.feature->GetShortName(), change.patch.dump(), e.what());
+			change.feature->LoadSettings(previous);
+		}
+	}
 }
 
 extern "C" __declspec(dllexport) void* RequestPluginAPI(CommunityShadersAPI::InterfaceVersion a_version)
