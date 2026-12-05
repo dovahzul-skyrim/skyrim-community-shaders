@@ -523,6 +523,15 @@ void Upscaling::LoadSettings(json& o_json)
 	}
 }
 
+void Upscaling::SaveApiState(json& o_json)
+{
+	o_json["dlssAvailable"] = streamline.featureDLSS;
+	o_json["frameGenerationAvailable"] = HasFrameGenModule() && !fidelityFXMissing;
+	o_json["frameGenerationActive"] = IsFrameGenerationDx12PathActive();
+	o_json["refreshRate"] = refreshRate;
+	o_json["isWindowed"] = isWindowed;
+}
+
 void Upscaling::RestoreDefaultSettings()
 {
 	settings = {};

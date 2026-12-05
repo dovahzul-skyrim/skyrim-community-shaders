@@ -293,8 +293,10 @@ public:
 	/** @brief Gameplay is paused or suspended behind a menu. Cached menus are kept explicit in case a mod clears kPausesGame. */
 	bool IsPausedOrMenuOpen(RE::UI* ui) const
 	{
-		return (ui && ui->GameIsPaused()) || IsMainOrLoadingMenuOpen(ui) || isMapMenuOpen;
+		return (ui && ui->GameIsPaused()) || IsMainOrLoadingMenuOpen(ui) || isMapMenuOpen || isExternalMenuOpen;
 	}
+	/** @brief Another plugin draws a menu of its own over the game (set through the API, V2). */
+	bool isExternalMenuOpen = false;
 
 	/**
 	 * @brief Updates the shared constant buffer data based on world state and rendering pass.
