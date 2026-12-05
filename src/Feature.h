@@ -221,6 +221,8 @@ public:
 	virtual void SaveSettings(json&) {}
 	virtual void LoadSettings(json&) {}
 	virtual void RestoreDefaultSettings() {}
+	/** What the feature knows about the machine it runs on, read by other plugins through the API (V2). */
+	virtual void SaveApiState(json&) {}
 
 	/**
 	 * @brief Toggles the "disabled at boot" state for this feature.
