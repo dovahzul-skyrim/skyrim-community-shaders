@@ -15,6 +15,11 @@
 namespace
 {
 	constexpr UINT NVIDIA_VENDOR_ID = 0x10DE;
+
+	bool IsRTXAdapter(const DXGI_ADAPTER_DESC& a_desc)
+	{
+		return a_desc.VendorId == NVIDIA_VENDOR_ID && wcsstr(a_desc.Description, L"RTX") != nullptr;
+	}
 }
 
 void LoggingCallback(sl::LogType type, const char* msg)
@@ -203,6 +208,10 @@ void Streamline::CheckFeatures(IDXGIAdapter* a_adapter)
 	};
 
 	checkFeatureAvailability(sl::kFeatureDLSS, "DLSS", featureDLSS);
+	if (featureDLSS && !IsRTXAdapter(adapterDesc)) {
+		logger::info("[Streamline] DLSS reported by Streamline but {} is not an RTX card, using FSR", Util::WStringToString(adapterDesc.Description));
+		featureDLSS = false;
+	}
 	if (reflexSupportedOnCurrentAdapter) {
 		checkFeatureAvailability(sl::kFeatureReflex, "Reflex", featureReflex);
 		checkFeatureAvailability(sl::kFeaturePCL, "PCL", featurePCL);
@@ -375,12 +384,10 @@ bool Streamline::IsRTXAndBelow40Series(IDXGIAdapter* a_adapter)
 
 	a_adapter->GetDesc(&adapterDesc);
 
-	UINT vendorId = adapterDesc.VendorId;
-	UINT deviceId = adapterDesc.DeviceId;
-
-	// Check if NVIDIA
-	if (vendorId != 0x10DE)
+	if (!IsRTXAdapter(adapterDesc))
 		return false;
+
+	UINT deviceId = adapterDesc.DeviceId;
 
 	// RTX 30 series (Ampere) - 0x2200-0x25FF
 	if (deviceId >= 0x2200 && deviceId <= 0x2600)
