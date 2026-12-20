@@ -10,6 +10,7 @@ public:
 
 	std::filesystem::path GetENBSeriesPath() const;
 	std::filesystem::path GetENBSeriesIniPath() const;
+	std::filesystem::path GetEffectsPath() const;
 
 private:
 	bool UseDataFolder() const;

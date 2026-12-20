@@ -97,14 +97,15 @@ void EffectManager::LogPresetStatus() const
 
 	if (IsPresetLoaded()) {
 		logger::info("[EFFECTS11] Preset loaded from '{}', settings from '{}'",
-			presetManager.GetENBSeriesPath().string(),
+			enbEffect.GetFilePath().parent_path().string(),
 			presetManager.GetENBSeriesIniPath().string());
 		return;
 	}
 
 	// Effects11 stays inert without a preset, so make the reason findable
 	if (!enbEffect.IsFilePresent()) {
-		logger::warn("[EFFECTS11] No preset in use: '{}' not found", enbEffect.GetFilePath().string());
+		logger::warn("[EFFECTS11] No preset in use: 'enbeffect.fx' found neither in '{}' nor in '{}'",
+			presetManager.GetENBSeriesPath().parent_path().string(), presetManager.GetENBSeriesPath().string());
 	} else {
 		const auto& errors = enbEffect.GetErrors();
 		logger::error("[EFFECTS11] No preset in use: '{}' failed to load: {}", enbEffect.GetFilePath().string(),
