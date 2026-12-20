@@ -15,7 +15,7 @@
 
 std::filesystem::path Effect::GetFilePath() const
 {
-	return PresetManager::GetSingleton().ResolvePresetFile(GetName());
+	return PresetManager::GetSingleton().GetEffectsPath() / GetName();
 }
 
 bool Effect::Load()
@@ -280,7 +280,7 @@ bool Effect::LoadFXFile()
 	mainFile.close();
 
 
-	auto enbseriesPath = filePath.parent_path();
+	auto effectsPath = filePath.parent_path();
 	auto iniFilePath = PresetManager::GetSingleton().GetENBSeriesPath() / (GetName() + ".ini");
 	std::string iniPathStr = iniFilePath.string();
 	std::string iniSection = GetName();
@@ -288,7 +288,7 @@ bool Effect::LoadFXFile()
 
 	uiDefines.clear();
 	Util::ShaderPatches::Apply(GetName().c_str(), sourceCode);
-	ENBExtender::ConvertExtenderSyntax(sourceCode, enbseriesPath, uiDefines, iniPathStr, iniSection);
+	ENBExtender::ConvertExtenderSyntax(sourceCode, effectsPath, uiDefines, iniPathStr, iniSection);
 
 	std::vector<std::string> stringifyMacros;
 	ENBExtender::StripStringifyDefines(sourceCode, stringifyMacros);
@@ -340,7 +340,7 @@ bool Effect::LoadFXFile()
 	bool compiled = false;
 
 	{
-		ENBExtender::PresetInclude ppInclude(enbseriesPath, uiDefines, iniPathStr, iniSection);
+		ENBExtender::PresetInclude ppInclude(effectsPath, uiDefines, iniPathStr, iniSection);
 		auto pp = preprocess(sourceCode, &ppInclude);
 		if (!pp.empty()) {
 			auto allMacros = stringifyMacros;
@@ -355,15 +355,15 @@ bool Effect::LoadFXFile()
 	}
 
 	if (!compiled) {
-		std::vector<std::filesystem::path> dirs = { enbseriesPath };
+		std::vector<std::filesystem::path> dirs = { effectsPath };
 		std::unordered_set<std::string> visited;
-		auto inlined = ENBExtender::InlineIncludes(sourceCode, enbseriesPath, iniPathStr, iniSection, dirs, visited, uiDefines);
+		auto inlined = ENBExtender::InlineIncludes(sourceCode, effectsPath, iniPathStr, iniSection, dirs, visited, uiDefines);
 		ENBExtender::ExpandStringificationMacros(inlined);
 		compiled = tryPreprocessAndCompile(inlined, nullptr);
 	}
 
 	if (!compiled) {
-		ENBExtender::PresetInclude includeHandler(enbseriesPath, uiDefines, iniPathStr, iniSection);
+		ENBExtender::PresetInclude includeHandler(effectsPath, uiDefines, iniPathStr, iniSection);
 		winrt::com_ptr<ID3DBlob> compiledShader, errorBlob;
 		HRESULT hr = D3DCompile(sourceCode.c_str(), sourceCode.size(), filePathStr.c_str(),
 			nullptr, &includeHandler, nullptr, "fx_5_0", 0, 0, compiledShader.put(), errorBlob.put());
@@ -507,7 +507,7 @@ ID3D11ShaderResourceView* Effect::LoadTextureFromFile(const std::string& filenam
 	if (cacheIt != customTextureCache.end())
 		return cacheIt->second.get();
 
-	std::filesystem::path filepath = PresetManager::GetSingleton().ResolvePresetFile(filename);
+	std::filesystem::path filepath = PresetManager::GetSingleton().GetEffectsPath() / filename;
 
 	winrt::com_ptr<ID3D11ShaderResourceView> srv;
 

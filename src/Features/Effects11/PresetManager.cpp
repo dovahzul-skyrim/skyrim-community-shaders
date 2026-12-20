@@ -18,19 +18,14 @@ std::filesystem::path PresetManager::GetENBSeriesPath() const
 	return std::filesystem::absolute("enbseries");
 }
 
-// ENBSeries keeps a preset's .fx files and textures in the game folder and only their .ini files in enbseries,
-// so a file missing from the enbseries folder is looked up in the game folder, as ENBSeries does
-std::filesystem::path PresetManager::ResolvePresetFile(const std::filesystem::path& a_name) const
+// ENBSeries keeps a preset's .fx files and textures in the game folder and only their .ini files in enbseries.
+// The whole preset is read from one folder, so leftovers in the other one never mix into it.
+std::filesystem::path PresetManager::GetEffectsPath() const
 {
-	auto inPreset = GetENBSeriesPath() / a_name;
-	if (std::filesystem::exists(inPreset))
-		return inPreset;
-
-	auto inGame = std::filesystem::absolute(a_name);
-	if (std::filesystem::exists(inGame))
-		return inGame;
-
-	return inPreset;
+	auto enbseriesPath = GetENBSeriesPath();
+	if (std::filesystem::exists(enbseriesPath / "enbeffect.fx"))
+		return enbseriesPath;
+	return std::filesystem::current_path();
 }
 
 std::filesystem::path PresetManager::GetENBSeriesIniPath() const

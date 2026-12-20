@@ -110,7 +110,7 @@ void Effects11::LoadRaindropTexture()
 	raindropStatus.clear();
 
 	auto& presetManager = PresetManager::GetSingleton();
-	auto raindropPath = presetManager.ResolvePresetFile("enbraindrops.png");
+	auto raindropPath = presetManager.GetEffectsPath() / "enbraindrops.png";
 
 	if (!std::filesystem::exists(raindropPath)) {
 		raindropStatus = "Texture not found: enbraindrops.png";
