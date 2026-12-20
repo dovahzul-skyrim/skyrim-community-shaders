@@ -6,6 +6,7 @@
 #include <unordered_set>
 
 #include "Features/Effects11/ShaderPatches.h"
+#include "Features/Effects11/PresetManager.h"
 
 namespace ENBExtender
 {
@@ -276,7 +277,9 @@ namespace ENBExtender
 						if (q1 != std::string::npos && q2 != std::string::npos && comma != std::string::npos) {
 							std::string defName = args.substr(comma + 1);
 							Trim(defName);
-							bool exists = std::filesystem::exists(enbseriesPath / args.substr(q1 + 1, q2 - q1 - 1));
+							std::string name = args.substr(q1 + 1, q2 - q1 - 1);
+							bool exists = std::filesystem::exists(enbseriesPath / name) ||
+							              std::filesystem::exists(PresetManager::GetSingleton().ResolvePresetFile(name));
 							result += "#define " + defName + (exists ? " 1" : " 0") + "\n";
 							continue;
 						}

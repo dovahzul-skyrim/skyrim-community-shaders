@@ -97,7 +97,7 @@ void EffectManager::LogPresetStatus() const
 
 	if (IsPresetLoaded()) {
 		logger::info("[EFFECTS11] Preset loaded from '{}', settings from '{}'",
-			presetManager.GetENBSeriesPath().string(),
+			enbEffect.GetFilePath().parent_path().string(),
 			presetManager.GetENBSeriesIniPath().string());
 		return;
 	}

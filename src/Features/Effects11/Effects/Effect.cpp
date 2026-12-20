@@ -15,7 +15,7 @@
 
 std::filesystem::path Effect::GetFilePath() const
 {
-	return PresetManager::GetSingleton().GetENBSeriesPath() / GetName();
+	return PresetManager::GetSingleton().ResolvePresetFile(GetName());
 }
 
 bool Effect::Load()
@@ -281,7 +281,7 @@ bool Effect::LoadFXFile()
 
 
 	auto enbseriesPath = filePath.parent_path();
-	auto iniFilePath = enbseriesPath / (GetName() + ".ini");
+	auto iniFilePath = PresetManager::GetSingleton().GetENBSeriesPath() / (GetName() + ".ini");
 	std::string iniPathStr = iniFilePath.string();
 	std::string iniSection = GetName();
 	std::transform(iniSection.begin(), iniSection.end(), iniSection.begin(), ::toupper);
@@ -507,7 +507,7 @@ ID3D11ShaderResourceView* Effect::LoadTextureFromFile(const std::string& filenam
 	if (cacheIt != customTextureCache.end())
 		return cacheIt->second.get();
 
-	std::filesystem::path filepath = PresetManager::GetSingleton().GetENBSeriesPath() / filename;
+	std::filesystem::path filepath = PresetManager::GetSingleton().ResolvePresetFile(filename);
 
 	winrt::com_ptr<ID3D11ShaderResourceView> srv;
 
